@@ -1,3 +1,4 @@
+
 name: Poroh Visuals 2_2_0 Build
 
 on:
@@ -24,24 +25,49 @@ jobs:
           java-version: '21'
 
       - name: Extract ZIP
+        shell: bash
         run: |
-          mkdir source
-          ZIP_FILE=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -n 1)
+          mkdir -p source
+
+          ZIP_FILE=$(find . -type f -iname "*.zip" \
+            -not -path "./.git/*" | head -n 1)
+
           if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP file not found!"
+            echo "ERROR: ZIP file not found!"
+            find . -maxdepth 3 -type f
             exit 1
           fi
-          unzip -q nimbus-visuals-v4.zip -d source
+
+          echo "Extracting $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d source
+
+      - name: Find Gradle project
+        shell: bash
+        run: |
+          GRADLEW=$(find source -type f \
+            -name gradlew | head -n 1)
+
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found in ZIP!"
+            find source -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build Poroh Visuals 2_2_0
+        shell: bash
         run: |
-          cd source/nimbus
+          cd "$PROJECT_DIR"
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew clean build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: Poroh-Visuals-2_2_0
-          path: source/nimbus/build/libs/*.jar
+          path: |
+            source/**/build/libs/*.jar
           if-no-files-found: error
+          retention-days: 30

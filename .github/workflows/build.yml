@@ -26,6 +26,11 @@ jobs:
       - name: Extract ZIP
         run: |
           mkdir source
+          ZIP_FILE=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP file not found!"
+            exit 1
+          fi
           unzip -q nimbus-visuals-v4.zip -d source
 
       - name: Build Poroh Visuals 2_2_0
